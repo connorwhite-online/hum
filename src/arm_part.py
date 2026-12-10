@@ -12,6 +12,7 @@ Out: out/arm/arm.stl and out/arm/ghost-motor.stl, ghost-prop.stl (context only).
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 import numpy as np
@@ -19,7 +20,7 @@ import trimesh
 from shapely.geometry import Point, Polygon
 
 HERE = Path(__file__).parent
-OUT = HERE.parent / "out" / "arm"
+OUT = HERE.parent / "out" / ("arm-tube" if os.environ.get("ARM") == "tube" else "arm")
 SEC = json.loads((HERE.parent / "out" / "arm_section.json").read_text())
 WALL = 1.2
 L = 50.0
@@ -29,6 +30,10 @@ BOLT_PCD = 12.0          # spec.py MOTOR boltPattern
 
 
 def section_polygon():
+    if os.environ.get("ARM") == "tube":
+        D = SEC["roundTube"]["diameterMm"]
+        th = np.linspace(0, 2 * np.pi, 193)[:-1]
+        return Polygon(np.c_[D / 2 * np.cos(th), D / 2 * np.sin(th) - D / 2 * 0 - D / 2]).buffer(0)
     xy = np.asarray(SEC["outlineMm"])
     c = np.radians(SEC["cantDeg"])
     xc, yt = xy[:, 0] - 0.0, xy[:, 1]

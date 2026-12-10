@@ -42,14 +42,14 @@ def sample(p):
 # seeds: a disk's worth of plane over the arm in the arm's frame, mapped to the tunnel
 rot = rep["rotor"]; cx, cy, cz = rot["center"]
 rng = np.random.default_rng(3)
-zs = cz + 6.0
-r = np.sqrt(rng.uniform((rot["hub"] * 1.0) ** 2, (rot["radius"] * 0.98) ** 2, n_paths * 4))
-th = rng.uniform(0, 2 * np.pi, n_paths * 4)
+zs = cz - 2.0
+r = np.sqrt(rng.uniform((rot["hub"] * 1.0) ** 2, (rot["radius"] * 0.98) ** 2, n_paths * 8))
+th = rng.uniform(0, 2 * np.pi, n_paths * 8)
 seeds = np.c_[cx + r * np.cos(th), cy + r * np.sin(th), np.full(len(r), zs)]
 # keep the seeds whose line of fall passes within 14 mm of the arm's section (the picture is the arm)
 arm_c = np.array([cx - 25.0, 0.0])
 d_arm = np.where((seeds[:, 0] >= cx - 50) & (seeds[:, 0] <= cx), np.abs(seeds[:, 1]), np.hypot(seeds[:, 0] - cx, seeds[:, 1]))
-near = d_arm < 16.0
+near = d_arm < 14.0
 sel = np.r_[np.nonzero(near)[0][: int(n_paths * 0.7)], np.nonzero(~near)[0][: int(n_paths * 0.3)]]
 seeds = seeds[sel]
 paths = []
@@ -82,7 +82,11 @@ pos, tim, tmp, off = [], [], [], [0]
 for t, s in zip(traj, spd):
     if len(t) < 40:
         continue
-    t = np.array(t) @ R                           # back to the arm's frame
+    t = np.array(t)
+    k = 15                                        # smooth the wobble a coarse grid and a jet leave (stylised, not data)
+    pad = np.pad(t, ((k // 2, k // 2), (0, 0)), mode="edge")
+    t = np.stack([np.convolve(pad[:, a], np.ones(k) / k, mode="valid") for a in range(3)], axis=1)
+    t = t @ R                                     # back to the arm's frame
     a = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(t, axis=0), axis=1))]
     pos.append(t); tim.append(a); tmp.append(np.r_[s[0], s])
     off.append(off[-1] + len(t))

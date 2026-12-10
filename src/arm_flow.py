@@ -15,7 +15,8 @@ from loadpath.aero import external_flow, _frame
 
 case, out = sys.argv[1], sys.argv[2]
 cells = int(sys.argv[3]) if len(sys.argv) > 3 else 16
-arm = trimesh.load('/home/user/hum/out/arm/arm.stl')
+import os
+arm = trimesh.load('/home/user/hum/out/' + ('arm-tube' if os.environ.get('ARM') == 'tube' else 'arm') + '/arm.stl')
 L = 50.0
 zt = float(arm.bounds[1][2])
 rotor = {"center": [L, 0.0, zt + 2.0 + 15.5 + 12.0], "axis": [0, 0, -1], "radius": 44.45, "hub": 14.0, "thrust": 0.775}
